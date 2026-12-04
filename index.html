@@ -294,12 +294,7 @@
 
       <vturb-smartplayer id="ab-6b06357c1a3f0b94f906b3c3" style="display: block; margin: 0 auto; width: 100%; "></vturb-smartplayer>
 
-      <script type="text/javascript">
-        var s=document.createElement("script");
-        s.src="https://scripts.converteai.net/c042ea0d-e366-417f-b903-726dc83989c3/ab-test/6b06357c1a3f0b94f906b3c3/player.js",
-        s.async=!0,
-        document.head.appendChild(s);
-      </script>
+
 
     </div>
 
@@ -356,8 +351,7 @@
       Vous pouvez accéder directement à notre offre sans regarder la vidéo jusqu’à la fin.
     </p>
 
-    <a id="fr-exit-link"
-      href="https://checkout.kashpay.com/checkout/checkout-1795926726759">
+    <a id="fr-exit-link">
       Accéder à l’offre maintenant
     </a>
 
@@ -382,28 +376,36 @@
         shown = sessionStorage.getItem('fr_exit_seen') === '1';
       } catch(e) {}
 
-      // Preservar UTMs no checkout
+      // O VTurb informa qual vídeo foi selecionado no teste A/B.
+      // Sem identificar o vídeo, não exibir oferta com preço incorreto.
+      const checkoutByVsl = new Map([
+        ['6b063545f49d8a7903ca8626', 'https://checkout.kashpay.com/checkout/checkout-1795570091974'],
+        ['6b0ba6faa47963b9568fcf6b', 'https://checkout.kashpay.com/checkout/checkout-1795926726759']
+      ]);
 
-      const url = new URL(link.href);
-
-      for (const [k,v] of new URLSearchParams(location.search)) {
-
-        if (
-          /^utm_/i.test(k) ||
-          /^(fbclid|gclid|ttclid|src|sck)$/i.test(k)
-        ) {
-          url.searchParams.set(k,v);
+      document.addEventListener('player:ready', function(event){
+        const checkout = checkoutByVsl.get(event.detail?.config?.id);
+        if (!checkout) {
+          link.removeAttribute('href');
+          if (dialog.open) dialog.close();
+          return;
         }
 
-      }
-
-      link.href = url.href;
+        const url = new URL(checkout);
+        for (const [k,v] of new URLSearchParams(location.search)) {
+          if (/^utm_/i.test(k) || /^(fbclid|gclid|ttclid|src|sck)$/i.test(k)) {
+            url.searchParams.set(k,v);
+          }
+        }
+        link.href = url.href;
+      }, true);
 
       function show() {
 
         if (
           !document.body.classList.contains('age-confirmed') ||
           !ready ||
+          !link.hasAttribute('href') ||
           dialog.open ||
           shown ||
           typeof dialog.showModal !== 'function'
@@ -508,7 +510,11 @@
 
       // Evento Meta Pixel
 
-      link.addEventListener('click', function(){
+      link.addEventListener('click', function(event){
+        if (!link.hasAttribute('href')) {
+          event.preventDefault();
+          return;
+        }
 
         if (typeof fbq === 'function') {
           fbq('trackCustom', 'ExitOfferClick', {
@@ -519,6 +525,14 @@
       });
 
     })();
+  </script>
+
+  <!-- Iniciar o player após registrar o evento player:ready -->
+  <script type="text/javascript">
+    var s=document.createElement("script");
+    s.src="https://scripts.converteai.net/c042ea0d-e366-417f-b903-726dc83989c3/ab-test/6b06357c1a3f0b94f906b3c3/player.js",
+    s.async=!0,
+    document.head.appendChild(s);
   </script>
 
   <!-- SCRIPT CONFIRMACAO DE IDADE -->
